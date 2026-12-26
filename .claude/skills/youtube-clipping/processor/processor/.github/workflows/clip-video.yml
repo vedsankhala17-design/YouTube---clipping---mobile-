@@ -1,0 +1,71 @@
+
+name: Create YouTube Clips
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: YouTube video URL
+        required: true
+        type: string
+
+      content_type:
+        description: Podcast or Gaming
+        required: true
+        type: choice
+        options:
+          - podcast
+          - gaming
+
+      max_minutes:
+        description: Video duration to process in minutes
+        required: true
+        default: "20"
+        type: string
+
+      max_clips:
+        description: Number of clips
+        required: true
+        default: "5"
+        type: string
+
+jobs:
+  clipping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install dependencies
+        run: |
+          pip install -r processor/requirements.txt
+
+      - name: Run clipping engine
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          CONTENT_TYPE: ${{ inputs.content_type }}
+          MAX_MINUTES: ${{ inputs.max_minutes }}
+          MAX_CLIPS: ${{ inputs.max_clips }}
+        run: |
+          python processor/clipper.py
+
+      - name: Upload finished clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-clips
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
