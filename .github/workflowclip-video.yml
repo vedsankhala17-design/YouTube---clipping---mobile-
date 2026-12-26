@@ -1,0 +1,68 @@
+
+name: YouTube Video Clipper
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: "YouTube video URL"
+        required: true
+        type: string
+      content_type:
+        description: "Podcast or Gaming"
+        required: true
+        type: choice
+        options:
+          - podcast
+          - gaming
+      max_minutes:
+        description: "Maximum minutes to process"
+        required: true
+        default: "20"
+        type: string
+      max_clips:
+        description: "Maximum clips to generate"
+        required: true
+        default: "3"
+        type: string
+
+jobs:
+  clip-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python packages
+        run: |
+          pip install -r processor/requirements.txt
+
+      - name: Run video clipper
+        env:
+          VIDEO_URL: ${{ inputs.video_url }}
+          CONTENT_TYPE: ${{ inputs.content_type }}
+          MAX_MINUTES: ${{ inputs.max_minutes }}
+          MAX_CLIPS: ${{ inputs.max_clips }}
+        run: |
+          python processor/clipper.py
+
+      - name: Upload generated clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: youtube-clips
+          path: output/
+          if-no-files-found: warn
+          retention-days: 7
